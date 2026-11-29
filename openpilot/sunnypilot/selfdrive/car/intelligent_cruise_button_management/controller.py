@@ -19,6 +19,10 @@ SendButtonState = custom.IntelligentCruiseButtonManagement.SendButtonState
 ALLOWED_SPEED_THRESHOLD = 1.8  # m/s, ~4 MPH
 HYST_GAP = 0.0  # currently disabled; TODO-SP: might need to be brand-specific
 INACTIVE_TIMER = 0.4
+# comma4: smoother set-speed changes for stock ACC (see update_calculations)
+WALK_GAP_IMPERIAL, WALK_GAP_METRIC = 3, 5          # keep the set speed this close to actual speed while moving it
+REVERSAL_GAP_IMPERIAL, REVERSAL_GAP_METRIC = 2, 3  # a curve/limit target must move this much to change direction
+# End comma4
 
 
 SEND_BUTTONS = {
@@ -64,6 +68,34 @@ class IntelligentCruiseButtonManagement:
     if (self.v_target >= (145 if self.is_metric else 90) or self.v_target == 0) and self.v_cruise_cluster > 0:
       self.v_target = self.v_cruise_cluster
     # End BluePilot
+
+    # comma4: smoother set-speed changes for stock ACC (2021 F-150, logged on route 000000ac)
+    # 1) Reversal filter: while a curve/speed-limit source drives the target, small direction changes
+    #    (< REVERSAL_GAP) are held. Same-direction moves pass, so it still lands exactly on the target.
+    #    Stops the 1-2 mph hunting (114 reversals in 37 min with SCC Vision). Plain cruise, including
+    #    the driver's own +/- presses, is never filtered.
+    rev_gap = REVERSAL_GAP_METRIC if self.is_metric else REVERSAL_GAP_IMPERIAL
+    last_t, last_dir = getattr(self, '_c4_last_t', None), getattr(self, '_c4_last_dir', 0)
+    if LP_SP.longitudinalPlanSource == LongitudinalPlanSource.cruise:
+      last_t, last_dir, self._c4_last_dir = None, 0, 0
+    if last_t is not None and self.v_target != last_t:
+      direction = 1 if self.v_target > last_t else -1
+      if direction != last_dir and last_dir != 0 and abs(self.v_target - last_t) < rev_gap:
+        self.v_target = last_t
+      else:
+        self._c4_last_dir = direction
+    self._c4_last_t = self.v_target
+    # 2) Walk limiter: Ford ACC brakes/accelerates roughly in proportion to the set-speed gap
+    #    (-6 mph step -> -1.38 m/s^2, -2 mph -> about -0.5..-0.8), so move the set speed in small steps,
+    #    never more than WALK_GAP from the actual speed.
+    walk_gap = WALK_GAP_METRIC if self.is_metric else WALK_GAP_IMPERIAL
+    v_ego_disp = round(CS.vEgo * speed_conv)
+    if self.v_cruise_cluster > 0 and v_ego_disp > 0:
+      if self.v_target < self.v_cruise_cluster:
+        self.v_target = max(self.v_target, min(self.v_cruise_cluster, v_ego_disp - walk_gap))
+      elif self.v_target > self.v_cruise_cluster:
+        self.v_target = min(self.v_target, max(self.v_cruise_cluster, v_ego_disp + walk_gap))
+    # End comma4
 
   def update_state_machine(self) -> custom.IntelligentCruiseButtonManagement.SendButtonState:
     self.pre_active_timer = max(0, self.pre_active_timer - 1)

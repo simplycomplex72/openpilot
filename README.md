@@ -1,3 +1,10 @@
+<!-- comma4: fork notice -->
+> **This is `comma4-f150`, a small fork of BluePilot for the 2021–2023 Ford F-150 (comma four, stock ACC + ICBM).**
+> It only smooths curve speed control: gentler map curve slowdown, no set-speed hunting, no speeding up mid-curve.
+> Install: `installer.comma.ai/simplycomplex72/comma4-f150` · Details, test vehicle and measurements: [docs/comma4-f150.md](docs/comma4-f150.md)
+> Everything below is upstream BluePilot's README.
+<!-- End comma4 -->
+
 ![](selfdrive/assets/img_bluepilot_boot.jpg)
 
 Table of Contents

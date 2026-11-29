@@ -4,7 +4,7 @@ A small, focused fork of [BluePilot](https://github.com/BluePilotDev/bluepilot),
 [sunnypilot](https://github.com/sunnypilot/sunnypilot) / [openpilot](https://github.com/commaai/openpilot).
 Everything else is stock BluePilot. This branch mainly changes **how the cruise set speed is managed in curves** when
 openpilot drives with Ford's **stock adaptive cruise** and sunnypilot's **ICBM** (Intelligent Cruise Button
-Management). It also adds an optional **steering-wheel bookmark** button, off by default.
+Management). It also adds an optional **steering-wheel bookmark** button with **voice notes**, off by default.
 
 **Install** (on the comma device, *Custom Software*): `installer.comma.ai/simplycomplex72/comma4-f150`
 
@@ -65,17 +65,25 @@ Logged map episodes activated at curve entry and braked *inside* the curve, at u
 ### 3. No speeding up while still cornering
 Same file. Logged map episodes released the curve target mid-curve, and ICBM pressed straight back up, giving +0.6–0.7 m/s² of acceleration at about 2 m/s² of lateral acceleration. Raising the set speed is now held while `|vEgo × yawRate| > 1.5 m/s²`, and released below 1.2.
 
-### 4. Steering-wheel bookmark (optional, off by default)
-`bluepilot/selfdrive/bookmarkd.py` (new); small edits to `sunnypilot/mads/mads.py`, both `selfdrive/ui/**/layouts/main.py`, `system/manager/process_config.py` and `common/params_keys.h`
+### 4. Steering-wheel bookmarks and voice notes (optional, off by default)
+`bluepilot/selfdrive/bookmarkd.py` and `selfdrive/ui/bp/mici/onroad/note_indicator.py` (new). Small edits to `sunnypilot/mads/mads.py`, both `selfdrive/ui/**/layouts/main.py`, `selfdrive/ui/bp/mici/onroad/hud_renderer_bp.py`, `system/manager/process_config.py`, `system/loggerd/deleter.py` and `common/params_keys.h`.
 
-With MADS, lateral control already engages and disengages with cruise, so the wheel's **lane-keeping button** isn't needed for it. Set `BPLaneButtonBookmark` to on and a press of that button **saves a bookmark**, the same as tapping the on-screen bookmark: "Bookmark Saved" appears, the segment is kept on the device, and it's flagged on the comma connect timeline. MADS then ignores the button. With the setting off (the default), nothing changes.
+| Setting | What it does |
+|---|---|
+| `BPLaneButtonBookmark` | The wheel's **lane-keeping button** saves a bookmark, the same as tapping the on-screen bookmark. "Bookmark Saved" appears, the segment is kept on the device, and it's flagged on the comma connect timeline. MADS then ignores the button. With MADS, lateral control already engages and disengages with cruise, so the button isn't needed for that. |
+| `BPBookmarkVoiceNote` | Each bookmark also records a **voice note**. The first press (wheel or screen) bookmarks and starts recording, and the next press stops it. A note stops by itself after 90 s. The note includes the **10 s before the press**, held only in memory until then, so a reaction like "it braked in the curve again" is captured even if it came before your hand reached the button. A pulsing **REC 0:12** badge shows at the top of the comma four screen while recording, then "Note saved". |
 
-msgq allows only one publisher per message type. So the UI now sends only `bookmarkButton`, and the new `bp_bookmarkd` process turns both screen taps and wheel presses into `userBookmark`. This is the same split upstream openpilot used in its former feedbackd. Each bookmark also logs a `comma4_bookmark` event recording whether it came from the screen or the wheel.
+**Where notes go:** `/data/media/0/comma4_notes/`, as `<route>--<segment>--<time>.wav` (16 kHz mono) with a `.json` file that lines the note up with the drive log. They're kept outside the route folders so comma's uploader and deleter leave them alone. The folder is capped at 500 MB (about 2.5 hours of notes), and the oldest are removed first. Audio comes from the microphone stream openpilot already runs (`micd`); nothing is recorded unless you press.
 
-To turn it on (no settings toggle yet), run this on the device over SSH:
+**Bookmarks keep more:** the deleter now protects the **20** most recent bookmarks instead of 5. Each bookmark keeps its segment and the two before it, which comes to about 100 MB per minute with both road cameras.
+
+**How it works:** msgq allows only one publisher per message type. So the UI now sends only `bookmarkButton`, and the new `bp_bookmarkd` process turns screen taps and wheel presses into `userBookmark`. This is the same split upstream openpilot used in its former feedbackd. Each bookmark and note is also logged (`comma4_bookmark`, `comma4_note_saved`).
+
+To turn these on (there's no settings toggle yet), run this on the device over SSH:
 ```
-cd /data/openpilot && python3 -c "from openpilot.common.params import Params; Params().put_bool('BPLaneButtonBookmark', True)"
+cd /data/openpilot && python3 -c "from openpilot.common.params import Params; p = Params(); p.put_bool('BPLaneButtonBookmark', True); p.put_bool('BPBookmarkVoiceNote', True)"
 ```
+The badge is drawn only on the comma four (mici) UI. A comma 3X shows only "Bookmark Saved".
 
 **What these changes don't touch:**
 - steering

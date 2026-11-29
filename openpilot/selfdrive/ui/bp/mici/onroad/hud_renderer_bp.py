@@ -9,6 +9,7 @@ from openpilot.selfdrive.ui.mici.onroad.hud_renderer import (
 from openpilot.selfdrive.ui.sunnypilot.mici.onroad.hud_renderer import HudRendererSP
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.selfdrive.ui.bp.mici.onroad.powerflow_gauge import MiciPowerflowGauge
+from openpilot.selfdrive.ui.bp.mici.onroad.note_indicator import NoteIndicator  # comma4: voice-note badge
 from openpilot.selfdrive.ui.ui_state import ui_state, UIStatus
 from openpilot.selfdrive.ui.bp.lib.steering_wheel_style import (
   ensure_steering_wheel_icon_style_initialized,
@@ -48,6 +49,15 @@ class MiciHudRendererBP(HudRendererSP):
     self._overlay_center_x = 0
     self._overlay_center_y = 0
     self._overlay_size = 0
+    # comma4: voice-note recording badge (bluepilot/selfdrive/bookmarkd.py)
+    self._note_indicator = NoteIndicator()
+    # End comma4
+
+  # comma4: draw the voice-note badge on top of the HUD
+  def _render(self, rect: rl.Rectangle) -> None:
+    super()._render(rect)
+    self._note_indicator.render(rect)
+  # End comma4
 
   def _update_state(self) -> None:
     super()._update_state()

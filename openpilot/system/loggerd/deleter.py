@@ -17,7 +17,9 @@ DELETE_LAST = ['boot', 'crash']
 
 PRESERVE_ATTR_NAME = 'user.preserve'
 PRESERVE_ATTR_VALUE = b'1'
-PRESERVE_COUNT = 5
+# comma4: keep the 20 most recent bookmarks (each with its 2 prior segments, ~100 MB/min) instead of 5
+PRESERVE_COUNT = 20
+# End comma4
 
 
 def has_preserve_xattr(d: str) -> bool:

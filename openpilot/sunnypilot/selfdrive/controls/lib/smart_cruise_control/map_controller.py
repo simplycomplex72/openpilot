@@ -20,9 +20,12 @@ ENABLED_STATES = (MapState.enabled, MapState.overriding, *ACTIVE_STATES)
 R = 6373000.0  # approximate radius of earth in meters
 TO_RADIANS = math.pi / 180
 TO_DEGREES = 180 / math.pi
-TARGET_JERK = -0.6  # m/s^3 There's some jounce limits that are not consistent so we're fudging this some
-TARGET_ACCEL = -1.2  # m/s^2 should match up with the long planner limit
-TARGET_OFFSET = 1.0  # seconds - This controls how soon before the curve you reach the target velocity. It also helps
+# comma4: gentler, earlier curve slowdown for stock ACC + ICBM (2021 F-150). Logged map episodes braked late,
+# inside the curve, at up to -1.36 m/s^2 while cornering at ~2 m/s^2. Was: JERK -0.6, ACCEL -1.2, OFFSET 1.0.
+TARGET_JERK = -0.4  # m/s^3 There's some jounce limits that are not consistent so we're fudging this some
+TARGET_ACCEL = -0.7  # m/s^2 should match up with the long planner limit
+TARGET_OFFSET = 1.5  # seconds - This controls how soon before the curve you reach the target velocity. It also helps
+# End comma4
                      # reach the target velocity when inaccuracies in the distance modeling logic would cause overshoot.
                      # The value is multiplied against the target velocity to determine the additional distance. This is
                      # done to keep the distance calculations consistent but results in the offset actually being less

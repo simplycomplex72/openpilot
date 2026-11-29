@@ -159,7 +159,8 @@ def main():
     duration = note.samples() / SAMPLE_RATE
     cloudlog.event("comma4_note_saved", file=path, duration_s=round(duration, 1), stop_reason=reason,
                    bookmark_log_mono_ns=note.bookmark_mono_ns)
-    params.put(NOTE_STATE_PARAM, f"saved:{duration:.0f}:{time.monotonic():.3f}")
+    # the badge counts from the press, like the REC timer; the file also holds the pre-roll before it
+    params.put(NOTE_STATE_PARAM, f"saved:{note.recorded_since_press_s():.0f}:{time.monotonic():.3f}")
     note = None
 
   try:

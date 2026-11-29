@@ -1,7 +1,8 @@
 """comma4: recording badge for bookmark voice notes (bluepilot/selfdrive/bookmarkd.py).
 
 bookmarkd writes BPBookmarkNoteState as "rec:<monotonic press time>" while recording and
-"saved:<seconds>:<monotonic save time>" when a note is saved. This draws a small pill at the top center.
+"saved:<seconds since the press>:<monotonic save time>" when a note is saved. Both count from the press; the saved
+file also holds the 10 s before it. This draws a small pill at the top center.
 """
 import math
 import time
@@ -35,7 +36,8 @@ class NoteIndicator:
       if kind == "saved":
         duration, _, saved_at = rest.partition(":")
         if now - float(saved_at) < SAVED_SHOW_S:
-          return f"Note saved {float(duration):.0f}s", False
+          secs = int(float(duration))
+          return f"Note saved {secs // 60}:{secs % 60:02d}", False
     except ValueError:
       pass
     return None, False

@@ -4,7 +4,7 @@ A small, focused fork of [BluePilot](https://github.com/BluePilotDev/bluepilot),
 [sunnypilot](https://github.com/sunnypilot/sunnypilot) / [openpilot](https://github.com/commaai/openpilot).
 Everything else is stock BluePilot. This branch mainly changes **how the cruise set speed is managed in curves** when
 openpilot drives with Ford's **stock adaptive cruise** and sunnypilot's **ICBM** (Intelligent Cruise Button
-Management). It also adds an optional **steering-wheel bookmark** button with **voice notes**, off by default.
+Management). It also adds an optional **steering-wheel bookmark** button with **voice notes**, and an optional **nightly upload** of drives to your own R2 bucket, both off by default.
 
 **Install** (on the comma device, *Custom Software*): `installer.comma.ai/simplycomplex72/comma4-f150`
 
@@ -84,6 +84,22 @@ To turn these on (there's no settings toggle yet), run this on the device over S
 cd /data/openpilot && python3 -c "from openpilot.common.params import Params; p = Params(); p.put_bool('BPLaneButtonBookmark', True); p.put_bool('BPBookmarkVoiceNote', True)"
 ```
 The badge is drawn only on the comma four (mici) UI. A comma 3X shows only "Bookmark Saved".
+
+### 5. Nightly upload to your own R2 bucket (optional, off by default)
+`bluepilot/system/r2_uploader.py` (new); one entry in `system/manager/process_config.py`
+
+While the truck is parked (offroad), `bp_r2_uploader` copies drives to a Cloudflare R2 bucket, or any S3-compatible one, that you own. It does nothing until `/data/comma4/r2.json` exists. That file holds the endpoint, bucket, folder prefix, an access key limited to that bucket, and a list of Wi-Fi names to skip; it's created with mode 600 and isn't included in settings backups.
+
+- **When it runs:** offroad only. It uses Wi-Fi only: never cellular, never a network the comma marks as metered, never a network on the skip list, and not when it can't read the network name.
+- **Order:** most important first, so a short night still saves what matters:
+  1. voice notes
+  2. bookmarked moments (the bookmarked minute, the two before it and the one after, with log and both road videos, plus a `bookmark` marker)
+  3. the full log of every drive
+  4. road and wide video of everything else, oldest first
+  The small preview copies (`qlog`, `qcamera`) are skipped because they duplicate the full files.
+- **Resuming:** each file is marked uploaded only after the bucket accepts it, so an interrupted night picks up where it stopped. Status is written to `/data/comma4/r2_status.json`.
+- **Layout:** objects land at `<prefix>/realdata/<route>--<segment>/<file>` and `<prefix>/notes/<file>`, mirroring the device, so review tools can read a download directly.
+- **Size:** about 92 MB per minute of driving with both cameras, or about 12 MB per minute for logs alone.
 
 **What these changes don't touch:**
 - steering

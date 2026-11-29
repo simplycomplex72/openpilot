@@ -204,6 +204,12 @@ if is_bluepilot():
 # comma4: single owner of userBookmark (on-screen taps, and the lane-keeping button when BPLaneButtonBookmark is on).
 # Not behind is_bluepilot(): the UI no longer publishes userBookmark itself.
 procs += [PythonProcess("bp_bookmarkd", "bluepilot.selfdrive.bookmarkd", only_onroad)]
+
+# comma4: upload drives to your own R2/S3 bucket while parked; inert until /data/comma4/r2.json exists
+# (bluepilot/system/r2_uploader.py)
+def _comma4_r2_upload(started, params, CP):
+  return os.path.isfile("/data/comma4/r2.json") and only_offroad(started, params, CP)
+procs += [PythonProcess("bp_r2_uploader", "bluepilot.system.r2_uploader", _comma4_r2_upload)]
 # End comma4
 
 if os.path.exists("../../sunnypilot/sunnylink/uploader.py"):

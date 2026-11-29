@@ -22,6 +22,7 @@ INACTIVE_TIMER = 0.4
 # comma4: smoother set-speed changes for stock ACC (see update_calculations)
 WALK_GAP_IMPERIAL, WALK_GAP_METRIC = 3, 5          # keep the set speed this close to actual speed while moving it
 REVERSAL_GAP_IMPERIAL, REVERSAL_GAP_METRIC = 2, 3  # a curve/limit target must move this much to change direction
+CORNER_HOLD_ON, CORNER_HOLD_OFF = 1.5, 1.2         # m/s^2 lateral accel: hold set-speed raises while cornering
 # End comma4
 
 
@@ -95,6 +96,14 @@ class IntelligentCruiseButtonManagement:
         self.v_target = max(self.v_target, min(self.v_cruise_cluster, v_ego_disp - walk_gap))
       elif self.v_target > self.v_cruise_cluster:
         self.v_target = min(self.v_target, max(self.v_cruise_cluster, v_ego_disp + walk_gap))
+    # 3) Corner hold: don't raise the set speed while still cornering. Logged map episodes released the
+    #    curve target mid-curve and ICBM pressed back up, so the truck accelerated at +0.6-0.7 m/s^2
+    #    while still pulling ~2 m/s^2 sideways. Hysteresis (on above 1.5, off below 1.2 m/s^2).
+    lat_accel = abs(CS.vEgo * CS.yawRate)
+    holding = getattr(self, '_c4_corner_hold', False)
+    self._c4_corner_hold = lat_accel > (CORNER_HOLD_OFF if holding else CORNER_HOLD_ON)
+    if self._c4_corner_hold and self.v_cruise_cluster > 0 and self.v_target > self.v_cruise_cluster:
+      self.v_target = self.v_cruise_cluster
     # End comma4
 
   def update_state_machine(self) -> custom.IntelligentCruiseButtonManagement.SendButtonState:

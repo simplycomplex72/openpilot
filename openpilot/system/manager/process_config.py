@@ -201,6 +201,11 @@ if is_bluepilot():
     PythonProcess("bp_route_preprocessor", "bluepilot.backend.routes.preprocessor", _bp_route_preprocessor_enabled),
   ]
 
+# comma4: single owner of userBookmark (on-screen taps, and the lane-keeping button when BPLaneButtonBookmark is on).
+# Not behind is_bluepilot(): the UI no longer publishes userBookmark itself.
+procs += [PythonProcess("bp_bookmarkd", "bluepilot.selfdrive.bookmarkd", only_onroad)]
+# End comma4
+
 if os.path.exists("../../sunnypilot/sunnylink/uploader.py"):
   procs += [PythonProcess("sunnylink_uploader", "openpilot.sunnypilot.sunnylink.uploader", use_sunnylink_uploader_shim)]
 

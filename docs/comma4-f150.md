@@ -2,9 +2,9 @@
 
 A small, focused fork of [BluePilot](https://github.com/BluePilotDev/bluepilot), the Ford-focused fork of
 [sunnypilot](https://github.com/sunnypilot/sunnypilot) / [openpilot](https://github.com/commaai/openpilot).
-Everything else is stock BluePilot. This branch only changes **how the cruise set speed is managed in curves** when
+Everything else is stock BluePilot. This branch mainly changes **how the cruise set speed is managed in curves** when
 openpilot drives with Ford's **stock adaptive cruise** and sunnypilot's **ICBM** (Intelligent Cruise Button
-Management).
+Management). It also adds an optional **steering-wheel bookmark** button, off by default.
 
 **Install** (on the comma device, *Custom Software*): `installer.comma.ai/simplycomplex72/comma4-f150`
 
@@ -64,6 +64,18 @@ Logged map episodes activated at curve entry and braked *inside* the curve, at u
 
 ### 3. No speeding up while still cornering
 Same file. Logged map episodes released the curve target mid-curve, and ICBM pressed straight back up, giving +0.6–0.7 m/s² of acceleration at about 2 m/s² of lateral acceleration. Raising the set speed is now held while `|vEgo × yawRate| > 1.5 m/s²`, and released below 1.2.
+
+### 4. Steering-wheel bookmark (optional, off by default)
+`bluepilot/selfdrive/bookmarkd.py` (new); small edits to `sunnypilot/mads/mads.py`, both `selfdrive/ui/**/layouts/main.py`, `system/manager/process_config.py` and `common/params_keys.h`
+
+With MADS, lateral control already engages and disengages with cruise, so the wheel's **lane-keeping button** isn't needed for it. Set `BPLaneButtonBookmark` to on and a press of that button **saves a bookmark**, the same as tapping the on-screen bookmark: "Bookmark Saved" appears, the segment is kept on the device, and it's flagged on the comma connect timeline. MADS then ignores the button. With the setting off (the default), nothing changes.
+
+msgq allows only one publisher per message type. So the UI now sends only `bookmarkButton`, and the new `bp_bookmarkd` process turns both screen taps and wheel presses into `userBookmark`. This is the same split upstream openpilot used in its former feedbackd. Each bookmark also logs a `comma4_bookmark` event recording whether it came from the screen or the wheel.
+
+To turn it on (no settings toggle yet), run this on the device over SSH:
+```
+cd /data/openpilot && python3 -c "from openpilot.common.params import Params; Params().put_bool('BPLaneButtonBookmark', True)"
+```
 
 **What these changes don't touch:**
 - steering

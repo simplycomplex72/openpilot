@@ -56,10 +56,16 @@ class ModularAssistiveDrivingSystem:
     self.main_enabled_toggle = self.params.get_bool("MadsMainCruiseAllowed")
     self.steering_mode_on_brake = read_steering_mode_param(self.CP, self.CP_SP, self.params)
     self.unified_engagement_mode = self.params.get_bool("MadsUnifiedEngagementMode")
+    # comma4: lane-keeping button saves a bookmark instead (bluepilot/selfdrive/bookmarkd.py)
+    self.lane_button_bookmark = self.params.get_bool("BPLaneButtonBookmark")
+    # End comma4
 
   def read_params(self):
     self.main_enabled_toggle = self.params.get_bool("MadsMainCruiseAllowed")
     self.unified_engagement_mode = self.params.get_bool("MadsUnifiedEngagementMode")
+    # comma4: lane-keeping button saves a bookmark instead
+    self.lane_button_bookmark = self.params.get_bool("BPLaneButtonBookmark")
+    # End comma4
 
   def pedal_pressed_non_gas_pressed(self, CS: structs.CarState) -> bool:
     # ignore `pedalPressed` events caused by gas presses
@@ -171,6 +177,10 @@ class ModularAssistiveDrivingSystem:
       if be.type == ButtonType.cancel:
         if not self.selfdrive.enabled and self.selfdrive.enabled_prev:
           self.events_sp.add(EventNameSP.manualLongitudinalRequired)
+      # comma4: with BPLaneButtonBookmark on, the lane-keeping button saves a bookmark and doesn't toggle lateral
+      if be.type == ButtonType.lkas and self.lane_button_bookmark:
+        continue
+      # End comma4
       if be.type == ButtonType.lkas and be.pressed and (CS.cruiseState.available or self.allow_always):
         if self.enabled:
           if self.selfdrive.enabled:

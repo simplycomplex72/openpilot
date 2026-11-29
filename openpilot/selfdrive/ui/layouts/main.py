@@ -42,7 +42,9 @@ class MainLayout(Widget):
   def __init__(self):
     super().__init__()
 
-    self._pm = messaging.PubMaster(['bookmarkButton', 'userBookmark'])
+    # comma4: bookmarkd owns userBookmark (msgq allows one publisher); the UI only reports the tap
+    self._pm = messaging.PubMaster(['bookmarkButton'])
+    # End comma4
 
     self._sidebar = Sidebar()
     self._current_mode = MainState.HOME
@@ -143,9 +145,9 @@ class MainLayout(Widget):
     self.open_settings(PanelType.DEVICE)
 
   def _on_bookmark_clicked(self):
-    for service in ('bookmarkButton', 'userBookmark'):
-      msg = messaging.new_message(service, valid=True)
-      self._pm.send(service, msg)
+    # comma4: bluepilot/selfdrive/bookmarkd.py turns bookmarkButton into userBookmark
+    self._pm.send('bookmarkButton', messaging.new_message('bookmarkButton', valid=True))
+    # End comma4
 
   def _on_onroad_clicked(self):
     # BluePilot: suppress onroad clicks when debug panel is visible

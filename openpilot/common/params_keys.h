@@ -387,4 +387,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"BPDongleIdKonik", {PERSISTENT, STRING}},
     {"BPLastSeenVersion", {PERSISTENT, STRING}},
     {"WifiFavoriteSSID", {PERSISTENT | BACKUP, STRING}},
+    // comma4: steering-wheel lane-keeping button saves a bookmark instead of toggling MADS (bluepilot/selfdrive/bookmarkd.py)
+    {"BPLaneButtonBookmark", {PERSISTENT | BACKUP, BOOL, "0"}},
+    // End comma4
 };

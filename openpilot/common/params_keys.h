@@ -392,5 +392,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     // voice note with each bookmark: first press records, second press stops
     {"BPBookmarkVoiceNote", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"BPBookmarkNoteState", {CLEAR_ON_MANAGER_START | CLEAR_ON_ONROAD_TRANSITION, STRING}},
+    // longest a running drive upload may keep a parked comma on, in minutes after parking; 0 = never (bluepilot/system/r2_power.py)
+    {"BPUploadMaxOnMin", {PERSISTENT | BACKUP, INT, "180"}},
     // End comma4
 };

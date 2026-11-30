@@ -100,6 +100,9 @@ While the truck is parked (offroad), `bp_r2_uploader` copies drives to a Cloudfl
 - **Resuming:** each file is marked uploaded only after the bucket accepts it, so an interrupted night picks up where it stopped. Status is written to `/data/comma4/r2_status.json`.
 - **Layout:** objects land at `<prefix>/realdata/<route>--<segment>/<file>` and `<prefix>/notes/<file>`, mirroring the device, so review tools can read a download directly.
 - **Size:** about 92 MB per minute of driving with both cameras, or about 12 MB per minute for logs alone.
+- **Power after parking** (`bluepilot/system/r2_power.py`, one condition in `system/hardware/power_monitoring.py`): set **Max Time Offroad** short (10 minutes). While an upload is actually running, the comma stays on past that timer, up to `BPUploadMaxOnMin` minutes after parking (default 180; 0 turns this off). It powers off as soon as the upload finishes, the Wi-Fi drops, uploads keep failing, the cap is reached, or the car battery reads below 12.2 V. The stock low-voltage cutoff still applies.
+  - Why this matters on a comma four: it reports 0 W of power draw, so the stock "stop after using 30 Wh of the car battery" rule never counts down. Without a short Max Time Offroad, a parked comma four stays on for up to 30 hours (the default) or until the battery falls to 11.8 V.
+- **Speed:** check what your Wi-Fi delivers where the truck parks. Through a truck body at the edge of a home network it can be well under 1 MB/s, which covers logs and bookmarks but not every minute of video.
 
 **What these changes don't touch:**
 - steering
@@ -116,6 +119,7 @@ ICBM only presses the cruise +/− buttons. Ford's ACC still decides braking and
 | Smart Cruise Control – Vision | Off | Its target is noisy (14–44 mph/s jitter measured); Map is steadier |
 | Speed Limit mode | Information | Assist mode has an open cruise-down bug (BluePilot #196) |
 | Driving model | WMI V12 or SC | Both reported good on F-150 angle/curvature lateral |
+| Max Time Offroad | 10 min | comma four only: the stock battery-budget shutdown doesn't work on it (see section 5) |
 
 ## Safety
 This is a driver-assistance system. You are responsible for the vehicle at all times. Keep your hands ready and eyes on the road. Ford's lane-keeping interface can't steer tight turns (50 m radius floor). Test any change on familiar roads first.

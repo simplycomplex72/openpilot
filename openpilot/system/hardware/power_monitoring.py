@@ -5,6 +5,9 @@ from openpilot.common.params import Params
 from openpilot.common.hardware import HARDWARE
 from openpilot.common.swaglog import cloudlog
 from openpilot.sunnypilot.system.statsd import statlog
+# comma4: drive upload can hold off the parked power-off timer
+from bluepilot.system.r2_power import upload_holds_power
+# End comma4
 
 CAR_VOLTAGE_LOW_PASS_K = 0.011 # LPF gain for 45s tau (dt/tau / (dt/tau + 1))
 
@@ -121,7 +124,10 @@ class PowerMonitoring:
     offroad_time = (now - offroad_timestamp)
     low_voltage_shutdown = (self.car_voltage_mV < (VBATT_PAUSE_CHARGING * 1e3) and
                             offroad_time > VOLTAGE_SHUTDOWN_MIN_OFFROAD_TIME_S)
-    should_shutdown |= self.max_time_offroad_exceeded(offroad_time)
+    # comma4: a running drive upload holds off the Max Time Offroad timer, capped and only with a healthy battery
+    should_shutdown |= (self.max_time_offroad_exceeded(offroad_time) and
+                        not upload_holds_power(self.params, offroad_time, self.car_voltage_mV))
+    # End comma4
     should_shutdown |= low_voltage_shutdown
     should_shutdown |= (self.car_battery_capacity_uWh <= 0)
     should_shutdown &= not ignition

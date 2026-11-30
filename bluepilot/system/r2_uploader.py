@@ -187,8 +187,8 @@ def signed_put(cfg: dict, key: str, payload_sha256: str, now: datetime.datetime)
   k = _hmac(_hmac(_hmac(_hmac(("AWS4" + cfg["secret_access_key"]).encode(), day), region), "s3"), "aws4_request")
   signature = hmac.new(k, to_sign.encode(), hashlib.sha256).hexdigest()
   headers = {"x-amz-date": amz_date, "x-amz-content-sha256": payload_sha256,
-             "Authorization": f"AWS4-HMAC-SHA256 Credential={cfg['access_key_id']}/{scope}, "
-                              f"SignedHeaders={signed_headers}, Signature={signature}"}
+             "Authorization": (f"AWS4-HMAC-SHA256 Credential={cfg['access_key_id']}/{scope}, " +
+                               f"SignedHeaders={signed_headers}, Signature={signature}")}
   return f"{endpoint.scheme}://{host}{uri}", headers
 
 
@@ -209,7 +209,7 @@ def upload(cfg: dict, path: str, key: str, session=requests) -> int:
 
 
 def write_status(**kw) -> None:
-  kw["updated"] = time.time()
+  kw["updated"] = time.time()  # noqa: TID251  wall-clock on purpose: read by people and other processes
   try:
     with open(STATUS + ".tmp", "w") as f:
       json.dump(kw, f)
